@@ -5,7 +5,11 @@ import {thankForCoffee} from './nixie/coffee.js'
 
 export function welcome(coffeeThanks=false){
   return new Promise(resolve=>{
-    launcher({closed:true,open:choice=>{
+    launcher({closed:true,open:async choice=>{
+      if(import.meta.env.HUMANOIT_DESKTOP){
+        const {prepareCharacter}=await import('../platform/desktop/setup.js')
+        if(!await prepareCharacter())return false
+      }
       resolve(choice)
       return true
     }})

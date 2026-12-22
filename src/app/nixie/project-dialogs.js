@@ -4,6 +4,7 @@ import {catalog,chooseFolder,projectStore} from '../project-catalog.js'
 import {h,span,div,icon,tool,button,attr,readFile} from '../ui.js'
 import {versionLabel} from './brand.js'
 import {showAbout} from '../about.js'
+import {desktop} from '../../platform/host.js'
 import './projects.css'
 
 const colors=['#cc785c','#d8965a','#bf6a4a','#c9a263','#a8794e','#8aa86b','#d2855f','#b5654a']
@@ -53,7 +54,7 @@ function folderControls(dialog,error,onChange){
     const {projectsName:name,connected,sessionOnly}=projectStore
     location.textContent=name||'No Projects folder selected'
     location.title=location.textContent
-    if(sessionOnly)location.append(h('small','','Folder access lasts for this tab only.'))
+    if(sessionOnly)location.append(h('small','','Folder access lasts for this session only.'))
     else if(name&&!connected)location.append(h('small','','Access required'))
     allow.hidden=!name||connected
     label.textContent=name?'Change Projects folder':'Choose Projects folder'
@@ -162,20 +163,21 @@ export function launcher({closed=false,open}){
     return el
   }
   const importLabel=projectStore.choose?'Import folder':'Open Folder'
+  const saves=desktop?'App saves':'Browser saves'
   const views={
     recent:['Recent Projects','Clock'],
     templates:['Explore Templates','Image'],
-    browser:['Browser saves','Library'],
+    browser:[saves,'Library'],
     folder:[importLabel,'FolderOpen']
   }
-  const recent=start('Recent Projects','Local files and browser saves','Clock',()=>refresh('recent'))
+  const recent=start('Recent Projects',desktop?'Local files and app saves':'Local files and browser saves','Clock',()=>refresh('recent'))
   const templates=start('Explore Templates','Start from a character template','Image',()=>refresh('templates'))
   const directory=start(importLabel,'Open copies from another folder','FolderOpen',()=>refresh('folder'))
-  const library=button('Browser saves',()=>refresh('browser'),'Library','link')
+  const library=button(saves,()=>refresh('browser'),'Library','link')
   const actions={recent,templates,browser:library,folder:directory}
   const aside=h('aside','pg-welcome-aside',
     div('pg-welcome-brand',attr(h('img'),{src:'./humanoit.png',alt:'',width:44,height:44}),
-      span('pg-welcome-brand-text',span('pg-welcome-brand-name','Humanoit',versionLabel()),span('pg-welcome-brand-sub','Character editor'))),
+      span('pg-welcome-brand-text',span('pg-welcome-brand-name','Humanoit',versionLabel()),span('pg-welcome-brand-sub',desktop?'Desktop edition':'Character editor'))),
     button('About Humanoit',showAbout,'Info','link about-link'),
     div('pg-welcome-start',span('pg-welcome-section-label','Start'),
       start('New Project','Start with a fresh character','FilePlus2',()=>run(create),true),
@@ -216,7 +218,7 @@ export function launcher({closed=false,open}){
       list.append(h('li','',entry))
     }
     if(!projects.length)body.replaceChildren(div('pg-welcome-empty',span('pg-welcome-empty-icon',icon('FolderOpen')),
-      span('pg-welcome-empty-title',source==='browser'?'No browser saves':source==='folder'?'No projects in this folder':'No projects yet'),
+      span('pg-welcome-empty-title',source==='browser'?'No '+saves.toLowerCase():source==='folder'?'No projects in this folder':'No projects yet'),
       span('pg-welcome-empty-desc',source==='folder'?'Choose a folder containing .humanoit, .ultrahuman or .forma files.':source==='browser'?'Save a preset in the editor to keep a copy here.':'Create a project or import a file, then save it to your workspace.')))
     else if(!selected)body.replaceChildren(div('pg-welcome-nomatch',icon('Search'),'No matching projects',
       button('Clear search',()=>clear.click(),'','pg-btn')))

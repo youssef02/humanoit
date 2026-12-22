@@ -7,7 +7,7 @@ const required=[...aliases,'body.student','face.student','skinning.student','det
 
 // Only a release manifest supplied by the operator can enable this endpoint.
 // No client input is used as an object key.
-export function characterHost(manifest,fetchObject){
+export function characterRoutes(manifest){
   const {version,revision,files}=manifest
   if(version!==1||!files||revision!==hash(JSON.stringify(files))||required.some(k=>!Object.hasOwn(files,k)))
     throw Error('Incomplete character release.')
@@ -20,6 +20,12 @@ export function characterHost(manifest,fetchObject){
     routes.set('/character/'+pin.sha256,pin)
     if(aliases.has(name))routes.set('/character/'+name,pin)
   }
+  return routes
+}
+
+export function characterHost(manifest,fetchObject){
+  const routes=characterRoutes(manifest)
+  const {version,revision,files}=manifest
   const index=Buffer.from(JSON.stringify({version,revision,files}))
   return async function serve(req,res,next){
     const path=req.url.split('?')[0],json=path==='/character/manifest.json'

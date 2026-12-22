@@ -1,4 +1,4 @@
-import {web} from '../platform/host.js'
+import {web,savedLocation} from '../platform/host.js'
 import {validHairstyle,hairstyleBytes} from '../platform/hairstyles.js'
 import {communityCharacters} from './community.js'
 import {presetPreview} from '../epic/package-reader.js'
@@ -87,7 +87,7 @@ export async function catalog(source='recent'){
   if(source==='templates')return [...templates(),...(await communityCharacters()).map(({id,name,author,thumb})=>(
     {community:id,name,thumb,path:'Community · by '+author}))]
   const browser=async()=>(await listProjects()).map(({state,id,thumb,updated})=>({
-    id,name:state.name,thumb,updated,path:'Saved in this browser'
+    id,name:state.name,thumb,updated,path:savedLocation
   }))
   if(source==='browser'||import.meta.env?.MODE==='petite')return browser()
   const {id:folderId,folder}=projectStore

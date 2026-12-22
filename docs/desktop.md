@@ -1,0 +1,32 @@
+# Humanoit Desktop
+
+This independent fork runs the Humanoit editor in an application window. Open the [release list](https://github.com/youssef02/humanoit/releases) and check the platform notes for the build you want. Desktop preview builds are unsigned or ad hoc signed. They may trigger operating system security warnings.
+
+| Platform | File | How to install |
+| --- | --- | --- |
+| Windows x64 | `.msi` | Double-click the installer. Start **Humanoit Desktop** from the Start menu. Requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). |
+| macOS | `.dmg` | Choose arm64 for Apple silicon or x64 for Intel. Drag **Humanoit Desktop** to Applications. These preview builds have no Apple notarization. |
+| Linux x64 | `.deb` or `.AppImage` | Install the Debian package with your software manager or mark the AppImage executable and run it. |
+
+Choose **New Project** to start. Review Epic’s terms before downloading the character files from humanoit.dev. Allow about 86 MB for the initial pack, plus room for materials and thumbnails. Setup checks file sizes and SHA-256 digests. A retry reuses valid files. The app stores verified files privately and fetches additional library resources when needed. The first download and uncached resources require internet access.
+
+Choose **Choose Projects folder** in the launcher to save editable `.humanoit` projects in your own folder. Back up these files independently. Settings, local presets and downloaded resources use the OS app data directory. Windows stores them under `%LOCALAPPDATA%\Humanoit`, separately from the installed executable. Uninstalling the MSI leaves these files intact.
+
+Cloth simulation, some AI features and other native jobs still require [Companion](companion.md). Start it separately from a compatible checkout with `npm run companion` and approve the connection in the editor. The app handles its own editor resources internally at the Companion-compatible origin. It opens no listening port.
+
+## Build from source
+
+Use Node.js 24 and run `npm ci` at the repository root. Use the build tools for the target operating system.
+
+* **Windows** needs the .NET 8 SDK and WiX 4. Install the packaging tool with `dotnet tool install --global wix --version 4.0.5`.
+* **macOS and Linux** use the pinned Electron build tools. Run `npm ci --prefix desktop/portable` first. Build macOS disk images on a Mac and Linux packages on Linux.
+
+Run `npm run package:desktop` to generate installers under `output/installers/`. The Windows app uses WinForms and WebView2. The macOS and Linux apps use Electron. All three embed the same production editor and run the repository package audit before packaging. Keep local characters, projects, thumbnails and release binaries out of commits.
+
+## Verify
+
+Run `npm run test:public`, `npm run licenses:check`, `npm run packages:audit` and `node --test desktop/portable/store.test.mjs`. The latter uses synthetic data to check missing, damaged and installed files.
+
+On Windows, run `node desktop/smoke.mjs --packaged` against the MSI staging executable. For a standalone Windows build use `npm run build:desktop` and `npm run test:desktop`. For the Electron build use `node desktop/portable/smoke.mjs` after packaging. The automated launcher checks use temporary profiles and close only the test process. No test accepts publisher terms by default.
+
+The **Desktop installers** workflow builds on the three host platforms and stages artifacts for review. It has read-only repository permissions. Publishing a GitHub release is a separate step.

@@ -40,6 +40,7 @@ function lastBackend(key){
 async function installer(){
   const os=navigator.userAgentData?.platform||navigator.platform
   const platform=/mac/i.test(os)?'macos':/win/i.test(os)?'windows':/linux/i.test(os)?'linux':'unknown'
+  if(import.meta.env?.HUMANOIT_DESKTOP)return {platform}
   try{
     const response=await fetch('/companion/manifest.json',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)})
     if(response.ok){

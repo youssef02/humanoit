@@ -14,6 +14,7 @@ function setup(key,platform){
 }
 
 export function commandPanel(install,{onCopy,update=false}={}){
+  if(import.meta.env.HUMANOIT_DESKTOP&&!install)return info('Companion is optional. Run npm run companion in the Humanoit source folder, then choose Connect.')
   if(!install)return info('The installer is unavailable. Reload the editor to try again, or connect a running Companion.')
   const {command,terminal,size}=install
   const instructions=installInstructions(install,location.origin)

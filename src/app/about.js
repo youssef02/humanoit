@@ -13,8 +13,11 @@ export function showAbout(){
     div('modal-top',h('h2','','About Humanoit'),tool('X','Close dialog',close)),
     div('modal-main',
       div('about-brand',logo,div('',h('strong','','Humanoit Editor'),span('','Version '+pkg.version))),
-      h('p','','Create and animate 3D characters in your browser. Shape faces and bodies, style hair and clothing, and preview motion in one workspace.'),
-      div('about-technology',credits)))
+      h('p','',import.meta.env.HUMANOIT_DESKTOP?'Independent desktop build based on Humanoit by Avetis Zakharyan.':
+        'Create and animate 3D characters in your browser. Shape faces and bodies, style hair and clothing, and preview motion in one workspace.'),
+      div('about-technology',credits,import.meta.env.HUMANOIT_DESKTOP&&attr(h('a','','Desktop runtime notices'),{
+        href:'./licenses/Runtime.txt',target:'_blank',rel:'noopener'
+      }))))
   const usage=import.meta.env.MODE==='web'?usagePreference():null
   if(usage!==null){
     const control=toggle('Include this browser in usage counts',usage,enabled=>{

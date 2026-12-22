@@ -1,4 +1,8 @@
-<h1 align="center">Humanoit</h1>
+<h1 align="center">Humanoit Desktop</h1>
+
+**[Download the desktop installers](https://github.com/youssef02/humanoit/releases)** · [Build instructions and platform notes](docs/desktop.md)
+
+This independent desktop fork packages [Avetis Zakharyan’s Humanoit](https://github.com/azakhary/humanoit). Its editor runs in a desktop window. Character data downloads separately after you accept the publisher terms. The original project guide follows below.
 
 <p align="center">Shape, dress and animate 3D characters in your browser.</p>
 

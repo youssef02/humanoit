@@ -10,6 +10,8 @@ The source-only adapter accepts masks or a user-provided [prashants975 beard seg
 
 ## Code and runtimes supplied with the editor
 
+The independent desktop build includes a separate app icon drawn by `desktop/icon.mjs`. Windows embeds the .NET runtime, Windows Desktop runtime and WebView2 SDK libraries. The Microsoft Edge WebView2 Runtime is supplied by the operating system or installed separately. Linux and macOS use Electron and its bundled Chromium notices. Choose **About Humanoit → Desktop runtime notices** for the runtime license text. The upstream logo, preset images and character pack are excluded from the desktop installers.
+
 | Component and scope | License or notice |
 | --- | --- |
 | NixieFX controls in `src/app/nixie/` | [NixieFX MIT license](public/licenses/NixieFX.txt) |

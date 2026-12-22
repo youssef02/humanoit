@@ -11,6 +11,7 @@ import {hairService} from './services/hair-studio.mjs'
 import {lipService} from './services/lips.mjs'
 import {previewVersionPlugin} from './services/preview-version.mjs'
 import {webAssets} from './services/web-assets.mjs'
+import {bundleAsset} from './desktop/assets.mjs'
 import {coffeeRoutes} from './deploy/coffee.mjs'
 import {defineConfig} from 'vite'
 import {fileURLToPath} from 'node:url'
@@ -25,6 +26,7 @@ function coffeeServer(server){
 }
 export default defineConfig(async ({mode,command})=>{
   const web=mode==='web'
+  const desktop=web&&command==='build'&&process.env.HUMANOIT_DESKTOP==='1'
   const isolated=mode==='petite'
   if(isolated&&command!=='serve')throw Error('A private profile is only available on the local development server')
   let profile
@@ -32,7 +34,7 @@ export default defineConfig(async ({mode,command})=>{
     const {loadProfile}=await import('./scripts/character-runtime/profile.mjs')
     profile=await loadProfile(undefined,{profileOnly:process.env.HUMANOIT_PROFILE_ONLY==='1'})
   }
-  const plugins=isolated?[await (await import('./scripts/character-runtime/isolated.mjs')).localModelOnly(process.env.HUMANOIT_HOME)]:web?[webAssets(),editorPreload()]:profile?.profileOnly?[localCharacter(profile)]:
+  const plugins=isolated?[await (await import('./scripts/character-runtime/isolated.mjs')).localModelOnly(process.env.HUMANOIT_HOME)]:web?[webAssets(!desktop,desktop?{include:bundleAsset}:{}),editorPreload()]:profile?.profileOnly?[localCharacter(profile)]:
     [localCharacter(profile),localPackages(profile),apiKeys,wizardService,projects,localMotion,hairService,clothService,lipService,voiceService]
   if(command==='serve'&&(isolated||web)&&process.env.HUMANOIT_HOME){
     const {libraryPreview}=await import('./services/library-preview.mjs')
@@ -46,6 +48,7 @@ export default defineConfig(async ({mode,command})=>{
     // A local assistant must use the bridge belonging to this dev checkout.
     // Never emit workstation paths in distributions.
     define:{'import.meta.env.HUMANOIT_WEB_LIBRARY':web||isolated,
+      'import.meta.env.HUMANOIT_DESKTOP':desktop,
       'import.meta.env.HUMANOIT_PROFILE_ONLY':web||isolated||!!profile?.profileOnly,
       'import.meta.env.HUMANOIT_STUDENT':web||isolated||!!profile?.student,
       'import.meta.env.HUMANOIT_NATIVE_TILES':web||isolated||!!profile?.nativeOnly,

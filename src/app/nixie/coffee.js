@@ -35,6 +35,10 @@ async function api(path,signal,tier){
 }
 
 function openCoffee(){
+  if(import.meta.env.HUMANOIT_DESKTOP){
+    window.open('https://humanoit.dev/donate','_blank','noopener')
+    return
+  }
   const dialog=dialogFor('Buy us a coffee','Coffee')
   const controller=new AbortController()
   const {signal}=controller

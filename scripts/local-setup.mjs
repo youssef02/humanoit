@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto'
 import {mkdir,readFile,readdir,realpath,rename,stat,writeFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
-import {basename,join,resolve,sep} from 'node:path'
+import {basename,isAbsolute,join,relative,resolve,sep} from 'node:path'
 import {createInterface} from 'node:readline/promises'
 import {fileURLToPath} from 'node:url'
 
@@ -51,7 +51,8 @@ export function setEnvValue(text,key,value){
 }
 
 export function insideCheckout(home,checkout){
-  return home===checkout||home.startsWith(checkout+sep)
+  const path=relative(checkout,home)
+  return path!=='..'&&!path.startsWith('..'+sep)&&!isAbsolute(path)
 }
 
 export function plan(manifest){
