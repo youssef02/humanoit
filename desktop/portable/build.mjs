@@ -27,7 +27,7 @@ export async function portable(version,installer){
   await writeFile('output/desktop/stage.txt',stage)
   if(!installer)return
   const mac=process.platform==='darwin'
-  const arches=process.argv.includes('--native')?[process.arch]:['arm64','x64']
+  const arches=['arm64','x64']
   const targets=mac?['--mac','dir',...arches.map(arch=>'--'+arch)]:['--linux','deb','AppImage','--x64']
   const config={appId:'io.github.youssef02.humanoit',productName:'Humanoit Desktop',
     electronVersion:require('electron/package.json').version,

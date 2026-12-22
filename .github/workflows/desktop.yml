@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, macos-15-intel, windows-latest]
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -62,7 +62,7 @@ jobs:
           npm run test:public
       - if: runner.os != 'Windows'
         run: npm ci --prefix desktop/portable
-      - run: npm run package:desktop -- --native
+      - run: npm run package:desktop
         env:
           DESKTOP_VERSION: ${{ inputs.version }}
       - if: runner.os == 'Windows'
@@ -87,13 +87,15 @@ jobs:
           output/installers/*.AppImage --appimage-extract >/dev/null
           cmp squashfs-root/humanoit-desktop /usr/bin/humanoit-desktop
       - if: runner.os == 'macOS'
-        name: Verify the Mac disk image and launch the native build
+        name: Check both Mac images and launch the Intel app
         run: |
-          hdiutil verify output/installers/*-"$(node -p process.arch)".dmg
-          app=(output/installers/mac*/"Humanoit Desktop.app")
-          exe="${app[0]}/Contents/MacOS/Humanoit Desktop"
-          lipo "$exe" -verify_arch "$(uname -m)"
-          node desktop/portable/smoke.mjs "$exe"
+          for arch in arm64 x64; do
+            hdiutil verify output/installers/*-"$arch".dmg
+          done
+          exe="Humanoit Desktop.app/Contents/MacOS/Humanoit Desktop"
+          lipo "output/installers/mac-arm64/$exe" -verify_arch arm64
+          lipo "output/installers/mac/$exe" -verify_arch x86_64
+          node desktop/portable/smoke.mjs "output/installers/mac/$exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: desktop-${{ runner.os }}-${{ runner.arch }}
