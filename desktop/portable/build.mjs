@@ -1,5 +1,5 @@
 import {build as bundle} from 'esbuild'
-import {copyFile,cp,mkdtemp,readdir,readFile,writeFile} from 'node:fs/promises'
+import {copyFile,cp,mkdtemp,readdir,readFile,symlink,unlink,writeFile} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
 import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
@@ -26,7 +26,9 @@ export async function portable(version,installer){
   }))
   await writeFile('output/desktop/stage.txt',stage)
   if(!installer)return
-  const targets=process.platform==='darwin'?['--mac','dmg','--arm64','--x64']:['--linux','deb','AppImage','--x64']
+  const mac=process.platform==='darwin'
+  const arches=process.argv.includes('--native')?[process.arch]:['arm64','x64']
+  const targets=mac?['--mac','dir',...arches.map(arch=>'--'+arch)]:['--linux','deb','AppImage','--x64']
   const config={appId:'io.github.youssef02.humanoit',productName:'Humanoit Desktop',
     electronVersion:require('electron/package.json').version,
     directories:{output:resolve('output/installers')},npmRebuild:false,
@@ -37,4 +39,16 @@ export async function portable(version,installer){
   await writeFile('output/desktop/electron.json',JSON.stringify(config))
   execFileSync(process.execPath,[require.resolve('electron-builder/cli.js'),'--projectDir',stage,
     '--config',resolve('output/desktop/electron.json'),'--publish','never',...targets],{stdio:'inherit'})
+  // Create each image directly from the signed app bundle. Customizing a
+  // mounted DMG in Finder can leave the build blocked on a busy volume.
+  if(mac)for(const arch of arches){
+    const folder=resolve('output/installers',arch==='x64'?'mac':'mac-'+arch)
+    const image=resolve('output/installers','Humanoit-Desktop-'+version+'-mac-'+arch+'.dmg')
+    const link=join(folder,'Applications')
+    await symlink('/Applications',link)
+    try{
+      execFileSync('hdiutil',['create','-volname','Humanoit Desktop','-srcfolder',folder,
+        '-format','UDZO','-ov',image],{stdio:'inherit'})
+    }finally{await unlink(link)}
+  }
 }
