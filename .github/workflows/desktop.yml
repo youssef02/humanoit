@@ -1,8 +1,21 @@
 name: Desktop installers
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
   push:
     branches: [desktop]
+    paths-ignore:
+      - '.github/workflows/**'
+      - 'desktop/weekly*.mjs'
+      - 'docs/**'
+      - 'README.md'
 permissions:
   contents: read
 jobs:
@@ -14,9 +27,23 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - if: '!inputs.candidate'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - if: inputs.candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: weekly-source
+          path: ${{ runner.temp }}
+      - if: inputs.candidate
+        name: Check out the exact weekly candidate
+        shell: bash
+        env:
+          EXPECTED: ${{ inputs.candidate }}
+        run: |
+          git clone --quiet --branch weekly-candidate "$RUNNER_TEMP/source.bundle" .
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
@@ -29,9 +56,15 @@ jobs:
       - run: npm ci
       - run: npm run licenses:check
       - run: node --test desktop/portable/store.test.mjs
+      - if: runner.os == 'Linux'
+        run: |
+          node --test desktop/weekly.test.mjs
+          npm run test:public
       - if: runner.os != 'Windows'
         run: npm ci --prefix desktop/portable
       - run: npm run package:desktop
+        env:
+          DESKTOP_VERSION: ${{ inputs.version }}
       - if: runner.os == 'Windows'
         name: Verify per-user MSI install, shortcut and uninstall
         shell: pwsh
@@ -60,7 +93,7 @@ jobs:
             hdiutil verify output/installers/*-"$arch".dmg
           done
           for exe in output/installers/mac*/"Humanoit Desktop.app/Contents/MacOS/Humanoit Desktop"; do
-            if lipo -verify_arch "$(uname -m)" "$exe"; then
+            if lipo "$exe" -verify_arch "$(uname -m)"; then
               node desktop/portable/smoke.mjs "$exe"
               exit 0
             fi

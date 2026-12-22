@@ -1,6 +1,6 @@
 <h1 align="center">Humanoit Desktop</h1>
 
-**[Download the desktop installers](https://github.com/youssef02/humanoit/releases)** · [Build instructions and platform notes](docs/desktop.md)
+**[Download the desktop installers](https://github.com/youssef02/humanoit/releases)** · [Build instructions and platform notes](docs/desktop.md) · [Weekly updates](docs/desktop.md#weekly-updates)
 
 This independent desktop fork packages [Avetis Zakharyan’s Humanoit](https://github.com/azakhary/humanoit). Its editor runs in a desktop window. Character data downloads separately after you accept the publisher terms. The original project guide follows below.
 

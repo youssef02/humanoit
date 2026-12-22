@@ -29,4 +29,10 @@ Run `npm run test:public`, `npm run licenses:check`, `npm run packages:audit` an
 
 On Windows, run `node desktop/smoke.mjs --packaged` against the MSI staging executable. For a standalone Windows build use `npm run build:desktop` and `npm run test:desktop`. For the Electron build use `node desktop/portable/smoke.mjs` after packaging. The automated launcher checks use temporary profiles and close only the test process. No test accepts publisher terms by default.
 
-The **Desktop installers** workflow builds on the three host platforms and stages artifacts for review. It has read-only repository permissions. Publishing a GitHub release is a separate step.
+## Weekly updates
+
+[Weekly desktop release](https://github.com/youssef02/humanoit/actions/workflows/weekly.yml) runs each Monday at 06:17 UTC on this fork's default branch, `desktop`. You can also choose **Run workflow** on that branch. Upstream development happens on [azakhary/humanoit dev](https://github.com/azakhary/humanoit/tree/dev). Each run merges those commits into a temporary copy of the desktop branch, preserving this fork's workflows. It skips builds when the source tree matches the most recent desktop release.
+
+The read-only **Desktop installers** workflow builds the same candidate on Windows, Linux and macOS. A separate job checks the installer list, advances the fork to the tested commit and verifies the uploaded SHA-256 digests before publishing a release. A conflict or failed build stops publication. Review the failed step in Actions, resolve any conflict on `desktop`, then rerun the weekly workflow. Ordinary code pushes run build checks without publishing.
+
+Desktop packages use the two-digit year, month and weekly workflow run number. This gives installers an increasing version even when upstream keeps the same editor version. Each release links the exact editor and desktop commits. To upgrade, download the package for your platform from [the latest release](https://github.com/youssef02/humanoit/releases/latest). This job does not modify an installed app.

@@ -28,6 +28,8 @@ for(const path of await readdir('dist',{recursive:true})){
 await writeFile('output/desktop/library.json',JSON.stringify(library))
 await writeFile('output/desktop/icon.png',png(1024))
 const installer=process.argv.includes('--package')
+const version=process.env.DESKTOP_VERSION||pkg.version
+if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Expected a numeric desktop version')
 if(installer)await mkdir('output/installers',{recursive:true})
 
 if(process.platform==='win32'&&!process.argv.includes('--electron')){
@@ -50,13 +52,13 @@ if(process.platform==='win32'&&!process.argv.includes('--electron')){
   await writeFile('output/desktop/Runtime.txt',notices.join('\n\n'))
   const target=installer?'output/desktop/windows':'output/windows'
   execFileSync('dotnet',['publish','desktop/Humanoit.csproj','--no-restore','-c','Release','-o',target,
-    '-p:Version='+pkg.version],{stdio:'inherit'})
+    '-p:Version='+version],{stdio:'inherit'})
   if(installer){
-    const msi='output/installers/Humanoit-Desktop-'+pkg.version+'-windows-x64.msi'
-    execFileSync('wix',['build','desktop/installer.wxs','-arch','x64','-d','Version='+pkg.version,
+    const msi='output/installers/Humanoit-Desktop-'+version+'-windows-x64.msi'
+    execFileSync('wix',['build','desktop/installer.wxs','-arch','x64','-d','Version='+version,
       '-pdbtype','none','-o',msi],{stdio:'inherit'})
   }
 }else{
   const {portable}=await import('./portable/build.mjs')
-  await portable(pkg.version,installer)
+  await portable(version,installer)
 }

@@ -1,0 +1,118 @@
+name: Weekly desktop release
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-desktop
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'youssef02/humanoit' && github.ref == 'refs/heads/desktop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+      candidate: ${{ steps.plan.outputs.candidate }}
+      version: ${{ steps.plan.outputs.version }}
+      editor: ${{ steps.plan.outputs.editor }}
+      upstream: ${{ steps.plan.outputs.upstreamSha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge upstream dev locally and compare with the last release
+        id: plan
+        run: |
+          git fetch --no-tags https://github.com/azakhary/humanoit.git refs/heads/dev
+          node desktop/weekly.mjs prepare
+      - if: steps.plan.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: weekly-source
+          path: ${{ runner.temp }}/source.bundle
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  installers:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    uses: ./.github/workflows/desktop.yml
+    with:
+      candidate: ${{ needs.prepare.outputs.candidate }}
+      version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    needs: [prepare, installers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      CANDIDATE: ${{ needs.prepare.outputs.candidate }}
+      DESKTOP_VERSION: ${{ needs.prepare.outputs.version }}
+      UPSTREAM_SHA: ${{ needs.prepare.outputs.upstream }}
+      EDITOR_VERSION: ${{ needs.prepare.outputs.editor }}
+    steps:
+      # Use the original trusted scripts. Never check out the incoming
+      # upstream source or execute its build commands with release access.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: weekly-source
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/installers
+      - name: Verify the source and all five installers
+        run: |
+          git fetch --no-tags "$RUNNER_TEMP/source.bundle" refs/heads/weekly-candidate
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$GITHUB_SHA" "$CANDIDATE"
+          node desktop/weekly.mjs checksums
+      - name: Fast-forward the fork and publish the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          current=$(git ls-remote origin refs/heads/desktop | cut -f1)
+          if [[ "$current" != "$GITHUB_SHA" && "$current" != "$CANDIDATE" ]]; then
+            echo "::error::The desktop branch advanced during the build. Retry from the latest revision."
+            exit 1
+          fi
+          git push origin "$CANDIDATE:refs/heads/desktop"
+          tag="desktop-$DESKTOP_VERSION"
+          dir="$RUNNER_TEMP/installers"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Independent desktop edition of [Humanoit $EDITOR_VERSION](https://github.com/azakhary/humanoit/commit/$UPSTREAM_SHA) by Avetis Zakharyan. Built from [the tested desktop revision](https://github.com/$GITHUB_REPOSITORY/commit/$CANDIDATE).
+
+          * **Windows x64** — Use the MSI. The app requires Microsoft Edge WebView2.
+          * **macOS** — Choose the arm64 DMG for Apple silicon or x64 for Intel.
+          * **Linux x64** — Choose the Debian package or the portable AppImage.
+
+          Community builds are unsigned or ad hoc signed. macOS builds have no Apple notarization. SHA256SUMS.txt lists all five checksums.
+
+          Character data downloads separately after you review the publisher terms. See [installation and upgrade notes](https://github.com/$GITHUB_REPOSITORY/blob/$CANDIDATE/docs/desktop.md).
+          EOF
+          gh release create "$tag" "$dir"/* --target "$CANDIDATE" --notes-file "$RUNNER_TEMP/notes.md" \
+            --title "Humanoit Desktop $DESKTOP_VERSION · Editor $EDITOR_VERSION" --draft
+          gh release view "$tag" --json assets --jq '.assets[] | [.digest,.name] | @tsv' |
+            sed -e 's/^sha256://' -e 's/\t/  /' | sort > "$RUNNER_TEMP/remote.txt"
+          (cd "$dir" && sha256sum -- *) | sort > "$RUNNER_TEMP/local.txt"
+          diff -u "$RUNNER_TEMP/local.txt" "$RUNNER_TEMP/remote.txt"
+          gh release edit "$tag" --draft=false --latest
+          echo "[Download Humanoit Desktop $DESKTOP_VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
