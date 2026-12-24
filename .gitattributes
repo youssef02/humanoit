@@ -1,0 +1,3 @@
+# SAFE-Hair includes the bytes of these dependency lists in the setup receipt.
+# Keep the package revision identical in source and Windows release builds.
+services/hair-python/*.txt text eol=lf

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtemp,rm} from 'node:fs/promises'
+import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises'
 import {createServer} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -11,6 +11,16 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {serve} from './service.mjs'
 
 const origin='http://127.0.0.1:5848'
+test('the SAFE-Hair requirements hashed into installation receipts use canonical LF',async()=>{
+  const root=new URL('../services/hair-python/',import.meta.url)
+  const files=await readdir(root)
+  assert.ok(files.includes('windows-cuda.txt')&&files.includes('windows-x64.txt'))
+  for(const name of files.filter(file=>file.endsWith('.txt'))){
+    const bytes=await readFile(new URL(name,root))
+    assert.ok(!bytes.includes(13),'Unexpected CR in '+name)
+  }
+})
+
 const status=(port,site=origin)=>fetch('http://127.0.0.1:'+port+'/v1/status',{
   headers:{Origin:site,Connection:'close'},signal:AbortSignal.timeout(2000)
 })
