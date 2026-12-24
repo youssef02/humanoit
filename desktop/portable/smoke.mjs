@@ -29,6 +29,14 @@ try{
   page.on('pageerror',error=>console.error(error.message))
   const button=name=>page.getByRole('button',{name,exact:true})
   await button('New Project').waitFor({timeout:20000})
+  await page.waitForFunction(async()=>{
+    try{
+      const response=await fetch('http://127.0.0.1:5868/v1/status',{credentials:'omit'})
+      const info=await response.json()
+      return info.service==='humanoit-companion'&&info.protocol===1&&info.paired===false
+    }catch{return false}
+  },undefined,{timeout:15000,polling:500})
+  console.log('The editor can reach Companion. Pairing still requires approval.')
   assert.ok(await page.evaluate(()=>isSecureContext&&!!window.humanoitDesktop&&
     !!window.showDirectoryPicker&&!!window.crypto.subtle&&!!navigator.locks&&typeof require==='undefined'))
   await button('New Project').click()

@@ -55,7 +55,7 @@ jobs:
         run: dotnet tool install --global wix --version 4.0.5
       - run: npm ci
       - run: npm run licenses:check
-      - run: node --test desktop/portable/store.test.mjs
+      - run: node --test desktop/portable/store.test.mjs desktop/service.test.mjs
       - if: runner.os == 'Linux'
         run: |
           node --test desktop/weekly.test.mjs
@@ -76,6 +76,23 @@ jobs:
           if ($install.ExitCode) { throw "Install failed ($($install.ExitCode))" }
           if ((Get-FileHash $exe).Hash -ne (Get-FileHash output/desktop/windows/Humanoit.exe).Hash) { throw 'MSI payload mismatch' }
           if (!(Test-Path -LiteralPath $link)) { throw 'Missing Start menu shortcut' }
+          # Exercise the installed bundle with no pre-existing service or approvals.
+          if (Get-NetTCPConnection -State Listen -LocalPort 5868 -ErrorAction SilentlyContinue) { throw 'Companion port already in use' }
+          $test = Start-Process -FilePath $exe -PassThru -WindowStyle Hidden
+          try {
+            $headers = @{Origin='http://127.0.0.1:5848'}
+            for ($n = 0; $n -lt 60; $n++) {
+              try {
+                $status = Invoke-RestMethod -Uri http://127.0.0.1:5868/v1/status -Headers $headers -TimeoutSec 2 -NoProxy
+                break
+              } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if ($status.service -ne 'humanoit-companion' -or $status.paired -ne $false) { throw 'Expected an unpaired Companion' }
+          } finally {
+            if (!$test.HasExited) { $test.Kill(); $test.WaitForExit() }
+          }
+          Start-Sleep -Seconds 2
+          if (Get-NetTCPConnection -State Listen -LocalPort 5868 -ErrorAction SilentlyContinue) { throw 'Companion is still running' }
           $remove = Start-Process msiexec.exe -ArgumentList "/x `"$file`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
           if ($remove.ExitCode -or (Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $link)) { throw 'Uninstall failed' }
       - if: runner.os == 'Linux'

@@ -106,7 +106,7 @@ jobs:
 
           Community builds are unsigned or ad hoc signed. macOS builds have no Apple notarization. SHA256SUMS.txt lists all five checksums.
 
-          Character data downloads separately after you review the publisher terms. See [installation and upgrade notes](https://github.com/$GITHUB_REPOSITORY/blob/$CANDIDATE/docs/desktop.md).
+          The desktop app starts Companion automatically. Approve the local editor on first connection. Character data and optional hair models download separately after you review the publisher terms. See [installation and upgrade notes](https://github.com/$GITHUB_REPOSITORY/blob/$CANDIDATE/docs/desktop.md).
           EOF
           gh release create "$tag" "$dir"/* --target "$CANDIDATE" --notes-file "$RUNNER_TEMP/notes.md" \
             --title "Humanoit Desktop $DESKTOP_VERSION · Editor $EDITOR_VERSION" --draft

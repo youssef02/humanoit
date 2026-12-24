@@ -12,7 +12,13 @@ Choose **New Project** to start. Review Epic’s terms before downloading the ch
 
 Choose **Choose Projects folder** in the launcher to save editable `.humanoit` projects in your own folder. Back up these files independently. Settings, local presets and downloaded resources use the OS app data directory. Windows stores them under `%LOCALAPPDATA%\Humanoit`, separately from the installed executable. Uninstalling the MSI leaves these files intact.
 
-Cloth simulation, some AI features and other native jobs still require [Companion](companion.md). Start it separately from a compatible checkout with `npm run companion` and approve the connection in the editor. The app handles its own editor resources internally at the Companion-compatible origin. It opens no listening port.
+## Companion and portrait hair
+
+Opening Humanoit Desktop starts the included [Companion](companion.md) on this computer at `127.0.0.1:5868`. If Companion is already running, the editor uses that instance. Closing the app lets its own Companion finish active jobs before stopping. A separately started Companion stays open.
+
+On first use choose **Connect** and check that the approval window shows `http://127.0.0.1:5848` for the desktop editor. Choose **Allow connection**. Leave **Remember this connection** enabled to reconnect on future launches. To revoke access, use **Settings → Integrations → Companion → Disconnect**.
+
+For portrait fitting on supported Windows and Mac computers, open **Hair → Generate**. Review the separate SAFE-Hair terms before downloading the models and Python packages. The editor labels this feature for internal, noncommercial research only. Once setup passes its device test, select a portrait and choose **Generate 3D Hair**. You can use a local image without setting up a paid portrait provider.
 
 ## Build from source
 

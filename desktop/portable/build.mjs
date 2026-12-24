@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 import {execFileSync} from 'node:child_process'
 
 const require=createRequire(import.meta.url)
-export async function portable(version,installer){
+export async function portable(version,installer,companion){
   const stage=await mkdtemp(resolve('output/desktop/app-'))
   const ui=join(stage,'ui')
   await cp('dist',ui,{recursive:true})
@@ -25,13 +25,17 @@ export async function portable(version,installer){
     homepage:'https://github.com/youssef02/humanoit',author:'Humanoit Desktop contributors',license:'MIT',main:'main.cjs'
   }))
   await writeFile('output/desktop/stage.txt',stage)
-  if(!installer)return
+  if(!installer){
+    await cp(companion,join(stage,'Companion'),{recursive:true})
+    return
+  }
   const mac=process.platform==='darwin'
   const arches=['arm64','x64']
   const targets=mac?['--mac','dir',...arches.map(arch=>'--'+arch)]:['--linux','deb','AppImage','--x64']
   const config={appId:'io.github.youssef02.humanoit',productName:'Humanoit Desktop',
     electronVersion:require('electron/package.json').version,
     directories:{output:resolve('output/installers')},npmRebuild:false,
+    extraResources:[{from:companion,to:'Companion'}],
     icon:resolve('output/desktop/icon.png'),
     artifactName:'Humanoit-Desktop-'+version+'-${os}-${arch}.${ext}',
     mac:{category:'public.app-category.graphics-design',identity:'-'},

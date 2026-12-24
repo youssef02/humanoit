@@ -11,7 +11,23 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Humanoit");
-        Application.Run(new Studio(home));
+        using var companion = StartCompanion();
+        try { Application.Run(new Studio(home)); }
+        finally { companion?.StandardInput.Dispose(); }
+    }
+
+    private static Process? StartCompanion()
+    {
+        var root = Path.Combine(AppContext.BaseDirectory, "Companion");
+        var start = new ProcessStartInfo(Path.Combine(root, "bin", "node.exe")) {
+            WorkingDirectory = root, UseShellExecute = false,
+            CreateNoWindow = true, RedirectStandardInput = true
+        };
+        start.ArgumentList.Add(Path.Combine(root, "desktop", "service.mjs"));
+        start.Environment.Remove("NODE_OPTIONS");
+        start.Environment.Remove("NODE_PATH");
+        try { return Process.Start(start); }
+        catch (System.ComponentModel.Win32Exception) { return null; } // Keep offline editing available.
     }
 }
 

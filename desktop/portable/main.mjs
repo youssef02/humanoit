@@ -1,6 +1,7 @@
 import {app,BrowserWindow,dialog,ipcMain,Menu,net,protocol,session,shell} from 'electron'
 import {readFile} from 'node:fs/promises'
 import {extname,join} from 'node:path'
+import {spawn} from 'node:child_process'
 import {createStore} from './store.mjs'
 
 // Intercept the Companion-compatible origin inside Chromium. No listening
@@ -15,6 +16,18 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':
 const policy="frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; "+
   "connect-src 'self' data: blob: "+companion+" ws://127.0.0.1:5867 ws://127.0.0.1:15867 ws://127.0.0.1:25867"
 let main,job
+
+function startCompanion(){
+  const cwd=join(app.isPackaged?process.resourcesPath:root,'Companion')
+  const env={...process.env,ELECTRON_RUN_AS_NODE:'1'}
+  delete env.NODE_OPTIONS
+  delete env.NODE_PATH
+  const child=spawn(process.execPath,[join(cwd,'desktop','service.mjs')],{
+    cwd,env,stdio:['pipe','ignore','inherit'],windowsHide:true
+  })
+  child.on('error',()=>console.warn('Companion did not start. Offline editing is still available.'))
+  app.once('will-quit',()=>child.stdin.destroy())
+}
 
 async function attachResources(){
   const library=JSON.parse(await readFile(join(root,'library.json'),'utf8'))
@@ -89,6 +102,7 @@ function launch(){
   return main.loadURL(origin+'/')
 }
 async function start(){
+  startCompanion()
   await attachResources()
   const permitted=new Set(['clipboard-sanitized-write','persistent-storage','pointerLock','fullscreen',
     'local-network','local-network-access','loopback-network'])
